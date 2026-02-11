@@ -280,7 +280,7 @@ class DocumentController extends Controller
 
     /**
      * View document details
-     * UPDATED: Now eager loads forward history with relationships
+     * UPDATED: Now checks forwarding history for access control
      */
     public function view(int $id)
     {
@@ -299,10 +299,19 @@ class DocumentController extends Controller
             'forwardHistory.forwardedBy'
         ])->findOrFail($id);
 
-        if (!$user->isAdmin() &&
-            $document->sender_unit_id !== $user->unit_id &&
-            $document->receiving_unit_id !== $user->unit_id) {
-            abort(403, 'You do not have access to view this document.');
+        // Check if user has access to view this document
+        if (!$user->isAdmin()) {
+            // Check if user's unit is sender, current receiver, or in forwarding history
+            $hasAccess = $document->sender_unit_id === $user->unit_id 
+                      || $document->receiving_unit_id === $user->unit_id
+                      || $document->forwardHistory->contains(function ($history) use ($user) {
+                            return $history->from_unit_id === $user->unit_id 
+                                || $history->to_unit_id === $user->unit_id;
+                         });
+            
+            if (!$hasAccess) {
+                abort(403, 'You do not have access to view this document.');
+            }
         }
 
         return view('incoming.view', compact('document'));
@@ -310,6 +319,7 @@ class DocumentController extends Controller
 
     /**
      * Download document file
+     * UPDATED: Now checks forwarding history for access control
      */
     public function download(int $id)
     {
@@ -317,12 +327,21 @@ class DocumentController extends Controller
         $user = Auth::user();
 
         /** @var Document $document */
-        $document = Document::findOrFail($id);
+        $document = Document::with('forwardHistory')->findOrFail($id);
 
-        if (!$user->isAdmin() &&
-            $document->sender_unit_id !== $user->unit_id &&
-            $document->receiving_unit_id !== $user->unit_id) {
-            abort(403, 'You do not have access to download this document.');
+        // Check if user has access to download this document
+        if (!$user->isAdmin()) {
+            // Check if user's unit is sender, current receiver, or in forwarding history
+            $hasAccess = $document->sender_unit_id === $user->unit_id 
+                      || $document->receiving_unit_id === $user->unit_id
+                      || $document->forwardHistory->contains(function ($history) use ($user) {
+                            return $history->from_unit_id === $user->unit_id 
+                                || $history->to_unit_id === $user->unit_id;
+                         });
+            
+            if (!$hasAccess) {
+                abort(403, 'You do not have access to download this document.');
+            }
         }
 
         /** @var FilesystemAdapter $disk */

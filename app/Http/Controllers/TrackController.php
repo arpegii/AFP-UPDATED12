@@ -10,6 +10,7 @@ class TrackController extends Controller
 {
     /**
      * Display track/search page
+     * UPDATED: Now includes forwarding history in access control
      */
     public function index(Request $request)
     {
@@ -30,11 +31,15 @@ class TrackController extends Controller
                 'forwardHistory.forwardedBy'
             ]);
             
-            // Apply access control
+            // Apply access control - includes forwarding history
             if (!$user->isAdmin()) {
                 $query->where(function($q) use ($user) {
                     $q->where('sender_unit_id', $user->unit_id)
-                      ->orWhere('receiving_unit_id', $user->unit_id);
+                      ->orWhere('receiving_unit_id', $user->unit_id)
+                      ->orWhereHas('forwardHistory', function($subQuery) use ($user) {
+                          $subQuery->where('from_unit_id', $user->unit_id)
+                                   ->orWhere('to_unit_id', $user->unit_id);
+                      });
                 });
             }
             

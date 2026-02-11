@@ -138,9 +138,9 @@
             <!-- Rejection Reason Alert (only show if document is rejected) -->
             @if($document->status == 'rejected' && $document->rejection_reason)
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Rejection Details</label>
+                <label class="block text-sm font-semibold text-gray-700 mb-3">Rejection Details</label>
                 <div class="bg-gradient-to-br from-red-50 to-red-100/50 border-2 border-red-300 rounded-xl p-6 shadow-sm">
-                    <div class="flex items-start gap-4">
+                    <div class="flex items-start gap-4 mb-4">
                         <div class="flex-shrink-0">
                             <div class="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center shadow-lg">
                                 <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -149,25 +149,28 @@
                             </div>
                         </div>
                         <div class="flex-1">
-                            <h3 class="text-lg font-bold text-red-900 mb-1">Document Rejected</h3>
-                            <p class="text-sm font-medium text-red-700 mb-3">This document was rejected by the receiving unit</p>
-                            
-                            <div class="bg-white rounded-lg border-2 border-red-200 p-4 shadow-sm">
-                                <p class="text-xs font-bold text-red-800 uppercase tracking-wide mb-2">Reason for Rejection</p>
-                                <p class="text-sm text-gray-800 whitespace-pre-wrap leading-relaxed">{{ $document->rejection_reason }}</p>
-                            </div>
-                            
-                            @if($document->rejected_at)
-                            <div class="mt-4 flex items-center gap-2 text-red-700">
+                            <p class="text-lg font-bold text-red-900 mb-1">
+                                {{ $document->receivingUnit->name ?? 'Unknown Unit' }} rejected this document
+                            </p>
+                            <div class="flex items-center gap-2 text-red-700">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
+                                @if($document->rejected_at)
                                 <p class="text-xs font-semibold">
-                                    Rejected on {{ $document->rejected_at->format('F d, Y') }} at {{ $document->rejected_at->format('h:i A') }}
+                                    {{ $document->rejected_at->format('F d, Y') }} at {{ $document->rejected_at->format('h:i A') }}
+                                    @if($document->rejectedBy)
+                                        • Rejected by {{ $document->rejectedBy->name }}
+                                    @endif
                                 </p>
+                                @endif
                             </div>
-                            @endif
                         </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg border-2 border-red-200 p-4 shadow-sm">
+                        <p class="text-xs font-bold text-red-800 uppercase tracking-wide mb-2">Reason for Rejection</p>
+                        <p class="text-sm text-gray-800 whitespace-pre-wrap leading-relaxed">{{ $document->rejection_reason }}</p>
                     </div>
                 </div>
             </div>
